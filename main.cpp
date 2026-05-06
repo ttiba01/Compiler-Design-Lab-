@@ -1,156 +1,55 @@
 #include <iostream>
-#include <fstream>
+#include <string>
 using namespace std;
 
-bool isSpaceChar(char ch)
-{
-    return (ch == ' ' || ch == '\t' || ch == '\n');
+int transition(int state, char symbol) {
+
+    switch (state) {
+        case 0: return (symbol == 'a') ? 1 : 2;
+        case 1: return (symbol == 'a') ? 3 : 4;
+        case 2: return (symbol == 'a') ? 5 : 6;
+        case 3: return (symbol == 'a') ? 3 : 4;
+        case 4: return (symbol == 'a') ? 5 : 6;
+        case 5: return (symbol == 'a') ? 7 : 8;
+        case 6: return (symbol == 'a') ? 5 : 6;
+        case 7: return (symbol == 'a') ? 7 : 8;
+        case 8: return (symbol == 'a') ? 7 : 8;
+        default: return -1;
+    }
 }
-bool isNum(string token)
-{
-    if (token.length() == 0)
-        return false;
-    for (int i = 0; i < (int)token.length(); i++)
-    {
-        if (!(token[i] >= '0' && token[i] <= '9'))
+
+string stateName(int s) {
+    string names[] = {"A","B","C","D","E","F","G","H","I"};
+    return (s >= 0 && s <= 8) ? names[s] : "DEAD";
+}
+
+bool simulateDFA(string input) {
+    int state = 0;
+
+    if (input.empty()) return true;
+
+    cout << "  Trace: A";
+    for (char ch : input) {
+        if (ch != 'a' && ch != 'b') {
+            cout << " -> [invalid char '" << ch << "']" << endl;
             return false;
+        }
+        state = transition(state, ch);
+        cout << " -> " << stateName(state);
     }
-    return true;
-}
-bool isKeyword(string token)
-{
-    string keywords[] = {"int", "float", "double", "char", "return",
-                         "if", "else", "while", "for", "cout", "do",
-                         "cin", "using", "namespace", "include", "main",
-                         "void", "bool", "string"};
-    int numKeywords = sizeof(keywords) / sizeof(keywords[0]);
-    for (int i = 0; i < numKeywords; i++)
-    {
-        if (token == keywords[i])
-            return true;
-    }
-    return false;
-}
-bool isOperator(string token)
-{
-    string operators[] = {"+", "-", "*", "/", "=", "%", "&&", "||"};
-    int numOperators = sizeof(operators) / sizeof(operators[0]);
-    for (int i = 0; i < numOperators; i++)
-    {
-        if (token == operators[i])
-            return true;
-    }
-    return false;
-}
-bool isPunctuation(char ch)
-{
-    return (ch == '(' || ch == ')' || ch == '{' || ch == '}' ||
-            ch == ';' || ch == ',' || ch == '<' || ch == '>' ||
-            ch == '"');
-}
-bool isConstant(string token)
-{
-    if (token.length() == 0)
-        return false;
-    if (isNum(token))
-        return true;
+    cout << endl;
 
-    return false;
+    return (state >= 0 && state <= 8);
 }
-void classifyToken(string token, bool insideString = false, bool afterEquals = false)
-{
-    if (insideString)
-    {
-        cout << token << " - Constant\n";
-        return;
-    }
-    if (afterEquals)
-    {
-        cout << token << " - Constant\n";
-        return;
-    }
-    if (isKeyword(token))
-        cout << token << " - Keyword\n";
-    else if (isOperator(token))
-        cout << token << " - Operator\n";
-    else if (isConstant(token))
-        cout << token << " - Constant\n";
-    else
-        cout << token << " - Identifier\n";
-}
-void tokenize(string line, int lineNumber)
-{
-    cout << "Line " << lineNumber << " :\n";
-    string token = "";
-    bool insideString = false;
-    bool afterEquals = false;
+int main() {
+    cout << "RE = ab* + [a*(bb*)* + ab]+" << endl;
 
-    for (int i = 0; i < (int)line.length(); i++)
-    {
-        char ch = line[i];
-
-        if (isSpaceChar(ch))
-        {
-            if (token != "")
-            {
-                classifyToken(token, insideString, afterEquals);
-                afterEquals = false;
-                token = "";
-            }
-        }
-        else if (ch == '=')
-        {
-            if (token != "")
-            {
-                classifyToken(token, insideString, false);
-                token = "";
-            }
-            cout << ch << " - Operator\n";
-            afterEquals = true;
-        }
-        else if (ch == '+' || ch == '-' ||
-                 ch == '*' || ch == '/' || ch == '%')
-        {
-            if (token != "")
-            {
-                classifyToken(token, insideString, afterEquals);
-                afterEquals = false;
-                token = "";
-            }
-            cout << ch << " - Operator\n";
-        }
-        else if (isPunctuation(ch))
-        {
-            if (token != "")
-            {
-                classifyToken(token, insideString, afterEquals);
-                afterEquals = false;
-                token = "";
-            }
-            cout << ch << " - Punctuation\n";
-            if (ch == '"')
-                insideString = !insideString;
-            if (ch == ';')
-                afterEquals = false;
-        }
-        else
-        {
-            token += ch;
-        }
+    string input;
+    for (int i = 1; i <= 5; i++) {
+        cout << "\nEnter string " << i << " (press Enter for empty string): ";
+        getline(cin, input);
+        bool result = simulateDFA(input);
+        cout << "  Result: " << (result ? "ACCEPTED" : "REJECTED") << endl;
     }
-    if (token != "")
-        classifyToken(token, insideString, afterEquals);
-}
-int main()
-{
-    string myText;
-    ifstream MyReadFile("myFile.txt");
-    int lineNumber = 1;
-    while (getline(MyReadFile, myText))
-    {
-        tokenize(myText, lineNumber);
-        lineNumber++;
-    }
-    MyReadFile.close();
     return 0;
 }
